@@ -1,0 +1,75 @@
+name: Allure Report
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  test-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx playwright install chromium --with-deps
+
+      - name: Run Playwright tests
+        run: npx playwright test
+        continue-on-error: true
+        env:
+          CI: 'true'
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+
+      - name: Download previous report for history
+        continue-on-error: true
+        run: |
+          curl -sSfL \
+            "https://pyavchik.github.io/slotsone-playwright/history/history-trend.json" \
+            -o /dev/null && {
+            mkdir -p allure-results/history
+            for f in history-trend.json duration-trend.json categories-trend.json retry-trend.json; do
+              curl -sSfL \
+                "https://pyavchik.github.io/slotsone-playwright/history/$f" \
+                -o "allure-results/history/$f" 2>/dev/null || true
+            done
+          } || true
+
+      - name: Install Allure CLI
+        run: |
+          wget -qO allure.tgz \
+            https://github.com/allure-framework/allure2/releases/download/2.32.0/allure-2.32.0.tgz
+          tar -xzf allure.tgz
+          echo "$PWD/allure-2.32.0/bin" >> "$GITHUB_PATH"
+
+      - name: Generate Allure report
+        run: allure generate allure-results -o allure-report --clean
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: allure-report
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

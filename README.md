@@ -8,8 +8,8 @@ End-to-end test suite for [pyavchik.space](https://pyavchik.space) — an iGamin
 | -------------- | ----------------------------------------------- |
 | Test Framework | [Playwright](https://playwright.dev/) ^1.58     |
 | Language       | TypeScript                                      |
-| Reporting      | Allure (`allure-playwright`) + Playwright HTML   |
-| CI/CD          | Jenkins Pipeline                                |
+| Reporting      | [Allure Report](https://pyavchik.github.io/slotsone-playwright/) + Playwright HTML |
+| CI/CD          | Jenkins Pipeline + GitHub Actions (Allure → GitHub Pages) |
 | Target App     | React + Vite + PixiJS (frontend), Node + Express + PostgreSQL (backend), Next.js 14 (admin) |
 
 ## Test Coverage
@@ -204,6 +204,16 @@ The custom `base.fixture.ts` automatically labels every test with:
 This provides clean grouping in Allure's Behaviors and Suites views without any per-test boilerplate.
 
 ## CI/CD
+
+### GitHub Actions — Allure Report
+
+A GitHub Actions workflow (`.github/workflows/allure-report.yml`) runs on every push to `main` and deploys the Allure report to GitHub Pages:
+
+- **Live report:** [pyavchik.github.io/slotsone-playwright](https://pyavchik.github.io/slotsone-playwright/)
+- Preserves history trends across runs
+- Can also be triggered manually via `workflow_dispatch`
+
+### Jenkins Pipeline
 
 The `Jenkinsfile` defines a pipeline with three stages:
 
